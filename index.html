@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Abyss over Tashkent — Pixel Sandbox RPG</title>
 <style>
 *{box-sizing:border-box}
@@ -17,6 +17,17 @@ input{font-family:inherit;font-size:16px;background:#1d1220;color:#ffe9c9;border
 #menu h1{font-size:44px;margin:0;letter-spacing:4px;color:#ffcf6a;text-shadow:4px 4px 0 #6b1d3a,8px 8px 0 #2a0b18;text-align:center}
 #menu .sub{color:#c99ab8;margin-bottom:10px;letter-spacing:2px}
 #classes{display:flex;gap:14px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+#touchUI{display:none;position:absolute;inset:0;pointer-events:none;z-index:11}
+body.mobile.playing #touchUI{display:block}
+.tb{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#ffe9c9;background:rgba(60,24,50,.55);border:2px solid rgba(255,207,106,.55);border-radius:50%;font-size:15px;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 6px #0008}
+.tb.on{background:rgba(255,207,106,.5);color:#1a0a14}
+.tb.big{width:68px;height:68px;font-size:26px}.tb.mid{width:50px;height:50px;font-size:17px}.tb.sm{width:40px;height:40px;font-size:13px;border-radius:9px}
+#rotateMsg{display:none;position:absolute;inset:0;z-index:40;background:#0d0812ee;color:#ffcf6a;font-size:20px;text-align:center;align-items:center;justify-content:center;padding:30px}
+@media (orientation:portrait){body.mobile.playing #rotateMsg{display:flex}}
+body.mobile canvas#game{touch-action:none}
+body.mobile .panel{max-width:96vw;max-height:90vh;font-size:13px}
+@media (max-height:560px){#menu{justify-content:flex-start}#menu h1{font-size:24px}#menu>.sub{margin:2px 0}#menu .ccard{width:140px;padding:4px}#menu .ccard canvas{width:32px;height:48px}#menu .ccard h3{margin:2px 0;font-size:13px}#menu .ccard p{display:none}#menu .help{display:none}#menu button{padding:5px 10px;font-size:13px;margin:2px}#menu .row{margin:2px 0}#menu h1+.sub{display:none}#menu #pname{font-size:13px;padding:3px 6px}#menu .ctrlBtn,#menu .diffBtn{min-width:0}#diffDesc{margin-bottom:0}}
+.ctrlBtn{min-width:120px}.ctrlBtn.sel{background:#2e7a3e;box-shadow:inset 0 -3px 0 #1a4a24,inset 0 3px 0 #5ac46a;border-color:#ffcf6a}
 .diffBtn{min-width:120px}.diffBtn.sel{background:#2e7a3e;box-shadow:inset 0 -3px 0 #1a4a24,inset 0 3px 0 #5ac46a;border-color:#ffcf6a}.diffDesc{font-size:12px;color:#e0c8d8;margin-bottom:6px;min-height:16px}
 .ccard{width:220px;background:#1f1224;border:3px solid #4a2a40;padding:10px;cursor:pointer;text-align:center}
 .ccard.sel{border-color:#ffcf6a;background:#2e1a30;box-shadow:0 0 18px #ffcf6a55}
@@ -70,11 +81,15 @@ input{font-family:inherit;font-size:16px;background:#1d1220;color:#ffe9c9;border
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="touchUI"></div>
+<div id="rotateMsg">📱↻<br>Rotate your phone to landscape</div>
 
 <div id="menu">
   <h1>ABYSS OVER TASHKENT</h1>
   <div class="sub">a pixel sandbox RPG of digging, building &amp; banishing the Abyss</div>
   <div id="classes"></div>
+  <div class="sub" style="margin:6px 0 2px">Controls</div>
+  <div id="ctrlBox" class="row"></div>
   <div class="sub" style="margin:6px 0 2px">Difficulty</div>
   <div id="diffBox" class="row"></div>
   <div id="diffDesc" class="diffDesc"></div>
@@ -1646,7 +1661,7 @@ function updateMini(){const p=G.me;if(!p)return;const g=Mini.cv.getContext('2d')
     d[o]=r;d[o+1]=gg;d[o+2]=b;d[o+3]=255;}
   g.putImageData(img,0,0);}
 function drawHUD(c){
-  const p=G.me;if(!p)return;const sw=cv.width,sh=cv.height;c.textAlign='left';
+  const p=G.me;if(!p)return;const hk=G.mobile?clamp(Math.min(cv.width/1100,cv.height/560),.5,1):1;HUD.k=hk;c.setTransform(hk,0,0,hk,0,0);const sw=cv.width/hk,sh=cv.height/hk;c.textAlign='left';
   const bar=(x,y,w,h,f,col,bg,txt)=>{c.fillStyle='#120810';c.fillRect(x-2,y-2,w+4,h+4);c.fillStyle=bg;c.fillRect(x,y,w,h);c.fillStyle=col;c.fillRect(x,y,Math.max(0,w*clamp(f,0,1)),h);c.fillStyle='rgba(255,255,255,.25)';c.fillRect(x,y,Math.max(0,w*clamp(f,0,1)),2);
     if(txt){c.font='bold 11px Courier New';c.fillStyle='#000';c.fillText(txt,x+5,y+h-3);c.fillStyle='#fff';c.fillText(txt,x+4,y+h-4);}};
   bar(14,14,230,16,p.hp/p.maxHp,'#d8304a','#4a1018','HP '+Math.ceil(p.hp)+'/'+p.maxHp);
@@ -1725,7 +1740,10 @@ function sellPrice(id){return Math.max(1,Math.floor(ITEMS[id].price*.35));}
 function buyPrice(id){return Math.max(1,Math.ceil(ITEMS[id].price*(G.me.cls==='wanderer'?.85:1)));}
 function slotEl(s,onDown,cls=''){const el=document.createElement('div');el.className='slot '+cls;
   if(s){const im=document.createElement('img');im.src=iconURL(s.id);el.appendChild(im);if(s.n>1){const sp=document.createElement('span');sp.textContent=s.n;el.appendChild(sp);}}
-  el.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();onDown(e);});
+  let lp=null,lpFired=false;
+  el.addEventListener('touchstart',e=>{lpFired=false;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;onDown({button:2,shiftKey:false,preventDefault(){},stopPropagation(){}});if(navigator.vibrate)navigator.vibrate(25);},450);},{passive:true});
+  el.addEventListener('touchend',e=>{clearTimeout(lp);if(lpFired)e.preventDefault();});el.addEventListener('touchmove',()=>clearTimeout(lp),{passive:true});
+  el.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();if(lpFired){lpFired=false;return;}onDown(e);});
   el.addEventListener('mouseenter',()=>{if(s){const tp=$('tip');tp.textContent=tipFor(s);tp.style.display='block';}});
   el.addEventListener('mouseleave',()=>{$('tip').style.display='none';});return el;}
 function equip(p,i){const s=p.inv[i];if(!s)return;const d=ITEMS[s.id];
@@ -1750,7 +1768,7 @@ function canCraft(p,r,st){if(r.st&&!st[r.st])return false;if(r.bp&&!p.knownBP[r.
 function craft(r){const p=G.me;if(!canCraft(p,r,stationsNear(p)))return;for(const k in r.need)removeItem(p,k,r.need[k]);const l=addItem(p,r.out,r.n||1);if(l)spawnDrop(r.out,l,p.x+5,p.y,false);Snd.play('craft');addXP(p,1);UI.render();}
 function renderInv(){const p=G.me,el=$('invP');const st=stationsNear(p);
   el.innerHTML='<div class="ptitle"><span>Inventory</span><span class="gold">◉ '+p.coins+' coins</span><span class="x" id="xI">✕</span></div>'+
-   '<div class="cols"><div><div class="grid" id="ig"></div><div class="sub">Equipment <span class="small">right-click: equip / use · shift-click: quick move</span></div><div class="grid" id="eg"></div></div>'+
+   '<div class="cols"><div><div class="grid" id="ig"></div><div class="sub">Equipment <span class="small">'+(G.mobile?'long-press: equip / use':'right-click: equip / use · shift-click: quick move')+'</span></div><div class="grid" id="eg"></div></div>'+
    (UI.chest!=null?'<div><div class="sub">Chest</div><div class="grid g5" id="cg"></div></div>':'')+
    '<div><div class="sub">Crafting <span class="small">'+(st.bench?'✔ Workbench ':'✖ Workbench ')+(st.furnace?'✔ Furnace':'✖ Furnace')+'</span></div><div id="craftList"></div></div></div>';
   $('xI').onclick=()=>UI.close();
@@ -1978,8 +1996,32 @@ const K={},Kp={},M={x:0,y:0,wx:0,wy:0,left:false,right:false,leftPressed:false,r
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;if(!K[e.code])Kp[e.code]=true;K[e.code]=true;
   if(['F2','Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();handleKey(e.code);});
 addEventListener('keyup',e=>{K[e.code]=false;});
-cv.addEventListener('mousedown',e=>{Snd.init();if(G.mode==='play'&&HUD.hot&&e.button===0){const h=HUD.hot;if(e.clientY>=h.y&&e.clientY<=h.y+h.s&&e.clientX>=h.x&&e.clientX<h.x+h.s*10){G.me.sel=Math.floor((e.clientX-h.x)/h.s);G.me.bobber=null;return;}}
-  if(e.button===0){M.left=true;M.leftPressed=true;}if(e.button===2){M.right=true;M.rightPressed=true;}});
+function pointerDown(rx,ry,button){Snd.init();const x=rx/(HUD.k||1),y=ry/(HUD.k||1);if(G.mode==='play'&&HUD.hot&&button===0){const h=HUD.hot;if(y>=h.y&&y<=h.y+h.s&&x>=h.x&&x<h.x+h.s*10){G.me.sel=Math.floor((x-h.x)/h.s);G.me.bobber=null;UI.dirty=true;return false;}}
+  if(button===0){M.left=true;M.leftPressed=true;}if(button===2){M.right=true;M.rightPressed=true;}return true;}
+cv.addEventListener('mousedown',e=>pointerDown(e.clientX,e.clientY,e.button));
+// ---- touch: finger on the world = aim + hold left button (attack / mine / place / cast)
+let aimTouch=null;
+cv.addEventListener('touchstart',e=>{e.preventDefault();for(const t of e.changedTouches){if(aimTouch!=null)break;M.x=t.clientX;M.y=t.clientY;M.overUI=false;if(pointerDown(t.clientX,t.clientY,0))aimTouch=t.identifier;}},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===aimTouch){M.x=t.clientX;M.y=t.clientY;}},{passive:false});
+const endTouch=e=>{for(const t of e.changedTouches)if(t.identifier===aimTouch){aimTouch=null;M.left=false;}};
+cv.addEventListener('touchend',endTouch);cv.addEventListener('touchcancel',endTouch);
+// ---- on-screen buttons (phone mode)
+function vKey(code,down){if(down){if(!K[code])Kp[code]=true;K[code]=true;handleKey(code);}else K[code]=false;}
+const TOUCH_BTNS=[
+  {l:'◀',k:'KeyA',c:'big',p:'left:14px;bottom:18px'},{l:'▶',k:'KeyD',c:'big',p:'left:94px;bottom:18px'},
+  {l:'▲',k:'Space',c:'big',p:'right:14px;bottom:18px'},{l:'E',k:'KeyE',c:'mid',p:'right:94px;bottom:12px'},
+  {l:'✦',k:'spell',c:'mid',p:'right:94px;bottom:70px'},{l:'H',k:'KeyH',c:'mid',p:'right:24px;bottom:96px'},{l:'F',k:'KeyF',c:'mid',p:'right:150px;bottom:40px'},
+  {l:'G',k:'KeyG',c:'mid',p:'left:174px;bottom:24px'},
+  {l:'🎒',k:'KeyI',c:'sm',p:'left:8px;top:58px'},{l:'📜',k:'KeyQ',c:'sm',p:'left:52px;top:58px'},{l:'👤',k:'KeyC',c:'sm',p:'left:96px;top:58px'},
+  {l:'🎵',k:'KeyM',c:'sm',p:'left:140px;top:58px'},{l:'⚙',k:'F2',c:'sm',p:'left:184px;top:58px'},{l:'✕',k:'Escape',c:'sm',p:'left:228px;top:58px'}];
+function buildTouchUI(){const box=$('touchUI');box.innerHTML='';
+  for(const b of TOUCH_BTNS){const el=document.createElement('div');el.className='tb '+b.c;el.textContent=b.l;el.style.cssText+=b.p;
+    const down=e=>{e.preventDefault();e.stopPropagation();Snd.init();el.classList.add('on');if(b.k==='spell'){M.wheel+=1;return;}vKey(b.k,true);};
+    const up=e=>{e.preventDefault();el.classList.remove('on');if(b.k!=='spell')vKey(b.k,false);};
+    el.addEventListener('touchstart',down,{passive:false});el.addEventListener('touchend',up);el.addEventListener('touchcancel',up);
+    el.addEventListener('mousedown',down);el.addEventListener('mouseup',up);el.addEventListener('mouseleave',e=>{if(el.classList.contains('on'))up(e);});
+    box.appendChild(el);}}
+function setMobile(on){G.mobile=on;document.body.classList.toggle('mobile',on);}
 addEventListener('mouseup',e=>{if(e.button===0)M.left=false;if(e.button===2)M.right=false;});
 addEventListener('mousemove',e=>{M.x=e.clientX;M.y=e.clientY;M.overUI=e.target!==cv;const ci=$('cursorItem');ci.style.left=(e.clientX+6)+'px';ci.style.top=(e.clientY+6)+'px';const tp=$('tip');tp.style.left=Math.min(e.clientX+16,innerWidth-280)+'px';tp.style.top=(e.clientY+16)+'px';});
 cv.addEventListener('wheel',e=>{M.wheel+=Math.sign(e.deltaY);e.preventDefault();},{passive:false});
@@ -2037,7 +2079,7 @@ function startGame(init){
     for(let x=0;x<W;x++)recomputeSky(x);for(const [k,type,stage] of init.crops)World.crops.set(k,{type,stage,g:0,w:false});World.doors=init.doors||[];G.time=init.time;G.day=init.day;Object.assign(G.flags,init.flags);}
   initNPCs();if(init)for(const i of init.res||[]){const n=G.npcs[i];if(n&&n.kind==='lost')rescue(n,false);}
   G.me=newPlayer(Menu.cls,Menu.name());G.me.x=(612+(init?4:0))*TS;G.me.y=GROUND*TS-23;G.cam.x=G.me.x-G.vw/2;G.cam.y=G.me.y-G.vh/2;
-  $('menu').classList.add('hidden');G.mode='play';G.biome='';lightFrame=0;
+  $('menu').classList.add('hidden');document.body.classList.add('playing');if(G.mobile){try{const de=document.documentElement;if(de.requestFullscreen)de.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});}catch(e){}}G.mode='play';G.biome='';lightFrame=0;
   if(!init)Cutscene.start('intro',{},welcome);else{welcome();msg('Connected to '+Net.code+'! You share the world with your partner.','#9fe0ff');}}
 function welcome(){const D=diff();msg('Difficulty: '+D.name+' — '+D.desc,D.color);msg('Welcome to Tashkent, '+G.me.name+'! The barrier keeps monsters out of the city.','#ffcf6a');
   msg('Press I for inventory & crafting (a workbench + furnace are in the chaikhana), Q for quests, C for talents.','#e8d0c0');
@@ -2047,13 +2089,15 @@ function welcome(){const D=diff();msg('Difficulty: '+D.name+' — '+D.desc,D.col
    MODULE: Start screen & character customization
    ===================================================================== */
 const Menu={cls:'wanderer',cards:{},diff:'normal',
+  buildCtrl(){const box=$('ctrlBox');box.innerHTML='';for(const [k,l] of [[false,'🖥 PC (keyboard + mouse)'],[true,'📱 Phone (touch)']]){const b=document.createElement('button');b.className='ctrlBtn'+(G.mobile===k?' sel':'');b.textContent=l;
+      b.onclick=()=>{setMobile(k);Snd.init();Snd.play('craft');this.buildCtrl();};box.appendChild(b);}},
   buildDiff(){const box=$('diffBox');box.innerHTML='';for(const k in DIFFS){const D=DIFFS[k];const b=document.createElement('button');b.className='diffBtn'+(k===this.diff?' sel':'');b.textContent=D.name;b.style.color=D.color;
       b.onclick=()=>{this.diff=k;Snd.init();Snd.play('craft');this.buildDiff();};box.appendChild(b);}$('diffDesc').textContent=DIFFS[this.diff].desc;},
   name(){return ($('pname').value||'Traveler').slice(0,12);},
   build(){const box=$('classes');for(const k of ['wanderer','acolyte','ranger']){const c=CLASSES[k];const d=document.createElement('div');d.className='ccard'+(k===this.cls?' sel':'');
       d.innerHTML='<canvas width="32" height="48"></canvas><h3>'+c.name+'</h3><p>'+c.desc+'</p>';d.onclick=()=>{this.cls=k;for(const kk in this.cards)this.cards[kk].el.classList.toggle('sel',kk===k);Snd.init();Snd.play('craft');};
       box.appendChild(d);this.cards[k]={el:d,g:d.querySelector('canvas').getContext('2d')};}
-    this.buildDiff();
+    this.buildDiff();setMobile(('ontouchstart' in window||navigator.maxTouchPoints>0)&&matchMedia('(pointer:coarse)').matches);this.buildCtrl();buildTouchUI();
     $('bSolo').onclick=()=>{Net.role=null;startGame(null);};
     $('bCoop').onclick=()=>{$('coopBox').classList.toggle('hidden');Net.ok();};
     $('bHost').onclick=()=>Net.host();$('bJoin').onclick=()=>Net.join($('joinCode').value);
